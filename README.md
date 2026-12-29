@@ -299,6 +299,25 @@ changes (they pick the patch in the current bank; *Prog Change* on SETUP turns t
 aftertouch, CC2 / 4 / 7 / 10 / 11 as the patches' control sources ask, volume (CC7) and expression
 (CC11) on tones with the volume switch, hold (CC64), all notes / sound off, reset controllers.
 
+**MIDI controllers (the panel):** these CCs move the front panel's controls: the control moves on screen and in the sound (at
+the next audio block), and the MPC's parameter display follows. A switch takes its position from an equal part of 0 to 127.
+CC 74, 71, 73 and 72 are the standard numbers for cutoff, resonance, attack time and release time: here they are the SETUP page's
+quick edits, which sit on top of every patch (CC 64 is the middle, no change). The others sit on numbers the MIDI specification leaves
+undefined or general purpose. CC 1, 2, 4, 7, 10, 11 and 64 stay the patches' own control sources, and CC 120, 121 and 123 silence
+or reset, as above.
+
+| CC | Control | | CC | Control |
+|---|---|---|---|---|
+| 3 | Volume | | 18 | Filter Model (switch) |
+| 9 | Octave | | 19 | Filter Drive |
+| 14 | EFX on / off | | 20 | Bank (switch) |
+| 15 | Chorus on / off | | 71 | Resonance (quick edit) |
+| 16 | Reverb on / off | | 72 | Release (quick edit) |
+| 17 | Voices | | 73 | Attack (quick edit) |
+| | | | 74 | Cutoff (quick edit) |
+
+The patches' own parameters (the edit pages) are for the MPC's automation.
+
 ---
 
 ## CPU and memory
@@ -437,6 +456,14 @@ Source layout:
 | `tools/make_skin.py` | draws the touch pages (`skins/`, previews in `preview/`) |
 
 ---
+
+## Changes
+
+**1.1.0**
+- MIDI CC control of the panel (13 controllers, see "MIDI controllers (the panel)" above): cutoff, resonance, attack and release as the standard CC 74, 71, 73, 72, and volume, octave, the effect switches, voices, filter model and drive, bank. The screen and the MPC's parameter display follow.
+- The parameters are unchanged (same numbers): projects saved with 1.0.0 load as they were.
+
+Earlier versions: see the GitHub releases.
 
 ## Sources and licences
 

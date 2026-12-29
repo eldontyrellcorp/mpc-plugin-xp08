@@ -574,7 +574,7 @@ private:
         info.name = "XP-08";
         info.vendor = "Stephane Schmitz";
         info.uniqueId = MPC_FOURCC('S', 'k', 'X', 'P');   // must equal "uid" in plugin.json
-        info.version = 1000;
+        info.version = 1100;
         info.isInstrument = true;
         info.numInputs = 0;
         info.numOutputs = 2;
@@ -718,13 +718,48 @@ private:
         requestDisplayUpdate();
     }
 
+    // MIDI CC -> panel control. The standard numbers where one fits (74 cutoff, 71 resonance, 73 attack and 72 release:
+    // the SETUP page's quick edits, which sit on top of every patch; CC 64 is the middle, no change), the rest on
+    // numbers the MIDI spec leaves undefined or general purpose. CC 1, 2, 4, 7, 10, 11 and 64 are the patches' own control
+    // sources and 120, 121, 123 silence or reset: they are not mapped. Keep README.md's table in step.
+    struct CcMap { int cc; int param; };
+    static const CcMap* ccMap(int& n)
+    {
+        static const CcMap map[] = {
+            {3, pVolume}, {9, pOctave}, {14, pEfx}, {15, pChorus}, {16, pReverb}, {17, pPoly},
+            {18, pFilterModel}, {19, pFilterDrive}, {20, pBank},
+            {71, pReso}, {72, pRelease}, {73, pAttack}, {74, pCutoff},
+        };
+        n = (int)(sizeof(map) / sizeof(map[0]));
+        return map;
+    }
+
+    // A controller moves its control and tells the host, so the MPC's screen follows; a switch takes its position from
+    // an equal part of 0..127. The sound reads it at the next block.
+    void controlChange(int cc, int value)
+    {
+        int n = 0;
+        const CcMap* map = ccMap(n);
+        for (int k = 0; k < n; ++k)
+        {
+            if (map[k].cc != cc) continue;
+            const int i = map[k].param;
+            const mpc::Param& p = param(i);
+            const int steps = p.kind == mpc::Param::Kind::Choice ? (int)p.choices.size() : (p.kind == mpc::Param::Kind::Bool ? 2 : 0);
+            const float x = (float)std::max(0, std::min(127, value)) / 127.0f;
+            setNormalised(i, steps >= 2 ? (float)std::max(0, std::min(steps - 1, (int)(x * (float)steps))) / (float)(steps - 1) : x);
+            notifyHostParameterChanged(i);
+            return;
+        }
+    }
+
     void midi(const mpc::MidiEvent& e)
     {
         switch (e.status())
         {
             case 0x90: if (e.velocity() > 0) { engine_.noteOn(e.note(), e.velocity()); break; } /* fall through */
             case 0x80: engine_.noteOff(e.note()); break;
-            case 0xB0: engine_.controller(e.controller(), e.controllerValue()); break;
+            case 0xB0: engine_.controller(e.controller(), e.controllerValue()); controlChange(e.controller(), e.controllerValue()); break;
             case 0xE0: engine_.pitchBend(e.data[1] | e.data[2] << 7); break;
             case 0xD0: engine_.pressure(e.data[1]); break;
             case 0xC0:

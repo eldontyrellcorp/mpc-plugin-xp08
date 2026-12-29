@@ -106,6 +106,17 @@ int main(int argc, char** argv)
     midi(0xC0, 1, 0);                           // program change 2 -> patch 2
     run(2);
     check(pdisp(patch) == "002 Saw Split", "a MIDI program change selects \"" + pdisp(patch) + "\"");
+    {   // MIDI CC: 74 / 71 / 73 / 72 are the quick edits (64 = no change), 16 the REVERB switch
+        const int cut = find("Cutoff"), res = find("Resonance"), rev = find("Reverb");
+        midi(0xB0, 74, 127); midi(0xB0, 71, 0); run(2);
+        check(std::fabs(e->getParameter(e, cut) - 1.0f) < 0.01f && std::fabs(e->getParameter(e, res)) < 0.01f, "CC 74 / CC 71 move Cutoff to +63 and Resonance to -63");
+        midi(0xB0, 74, 64); run(2);
+        check(std::fabs(e->getParameter(e, cut) - 64.0f / 127.0f) < 0.01f, "CC 74 at 64 is the middle: \"" + pdisp(cut) + "\"");
+        midi(0xB0, 16, 0); run(2);
+        check(e->getParameter(e, rev) < 0.5f, "CC 16 at 0 switches the reverb off");
+        midi(0xB0, 16, 127); run(2);
+        e->setParameter(e, cut, 0.5f); e->setParameter(e, res, 0.5f);
+    }
     midi(0x90, 48, 100);
     double saw = run(60);
     midi(0x80, 48, 0);
